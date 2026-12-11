@@ -1,0 +1,58 @@
+# Speed drills: one task per line, "TASK ||| REFERENCE ANSWER". Lines starting with # are ignored.
+# Target: < 30 s for one-liners, < 90 s for anything needing an edit.
+Create pod nginx (image nginx:1.27) with label tier=web ||| k run nginx --image=nginx:1.27 -l tier=web
+Generate YAML for a pod busybox that runs "sleep 3600" into b.yaml ||| k run busybox --image=busybox:1.36 $do --command -- sleep 3600 > b.yaml
+Create deployment web, image nginx:1.27, 3 replicas, container port 80 ||| k create deploy web --image=nginx:1.27 --replicas=3 --port=80
+Scale deployment web to 5 replicas ||| k scale deploy web --replicas=5
+Update deployment web's container nginx to image nginx:1.26 ||| k set image deploy/web nginx=nginx:1.26
+Roll back deployment web to revision 1 ||| k rollout undo deploy/web --to-revision=1
+Show rollout history of deployment web ||| k rollout history deploy/web
+Restart all pods of deployment web without changing its spec ||| k rollout restart deploy/web
+Expose deployment web as ClusterIP service on port 80 → 8080 ||| k expose deploy web --port=80 --target-port=8080
+Expose deployment web as NodePort service named web-np on port 80 ||| k expose deploy web --name=web-np --type=NodePort --port=80
+Create job hello running "echo hi" with busybox:1.36 ||| k create job hello --image=busybox:1.36 -- echo hi
+Create cronjob tick, every 5 minutes, busybox:1.36, command date ||| k create cronjob tick --image=busybox:1.36 --schedule='*/5 * * * *' -- date
+Run cronjob tick once right now as job tick-now ||| k create job tick-now --from=cronjob/tick
+Create configmap cfg with MODE=prod and LEVEL=debug ||| k create cm cfg --from-literal=MODE=prod --from-literal=LEVEL=debug
+Create secret db with PASSWORD=s3cr3t ||| k create secret generic db --from-literal=PASSWORD=s3cr3t
+Decode key PASSWORD of secret db ||| k get secret db -o jsonpath='{.data.PASSWORD}' | base64 -d
+Inject all keys of configmap cfg as env vars into deployment web ||| k set env deploy/web --from=configmap/cfg
+Set requests cpu=100m,memory=64Mi on deployment web ||| k set resources deploy/web --requests=cpu=100m,memory=64Mi
+Create serviceaccount builder in namespace dev ||| k -n dev create sa builder
+Create role pod-reader in dev allowing get,list,watch on pods ||| k -n dev create role pod-reader --verb=get,list,watch --resource=pods
+Bind role pod-reader to SA builder in dev ||| k -n dev create rolebinding pod-reader --role=pod-reader --serviceaccount=dev:builder
+Check if SA builder in dev can delete pods in dev ||| k auth can-i delete pods -n dev --as=system:serviceaccount:dev:builder
+List everything SA builder can do in dev ||| k auth can-i --list -n dev --as=system:serviceaccount:dev:builder
+Give group ops the 'view' ClusterRole in namespace prod ||| k -n prod create rolebinding ops-view --clusterrole=view --group=ops
+Make deployment web run as serviceaccount builder ||| k set serviceaccount deploy/web builder
+Create a token for SA builder in dev valid 1h ||| k -n dev create token builder --duration=1h
+Create quota q in dev: max 10 pods, 2 CPU requests ||| k -n dev create quota q --hard=pods=10,requests.cpu=2
+Create HPA for web: 2-8 replicas, 75% CPU ||| k autoscale deploy web --min=2 --max=8 --cpu-percent=75
+Create PDB web-pdb for app=web with minAvailable 2 ||| k create pdb web-pdb --selector=app=web --min-available=2
+Create ingress web for host web.local → service web:80 (prefix /) class nginx ||| k create ingress web --class=nginx --rule="web.local/*=web:80"
+Taint node node1 with dedicated=gpu:NoSchedule ||| k taint node node1 dedicated=gpu:NoSchedule
+Remove taint dedicated=gpu:NoSchedule from node1 ||| k taint node node1 dedicated=gpu:NoSchedule-
+Label node node1 disktype=ssd ||| k label node node1 disktype=ssd
+Drain node1 ignoring DaemonSets and emptyDir data ||| k drain node1 --ignore-daemonsets --delete-emptydir-data
+Mark node1 schedulable again ||| k uncordon node1
+Switch the current context's namespace to dev ||| k config set-context --current --namespace=dev
+List all pods in all namespaces sorted by creation time ||| k get po -A --sort-by=.metadata.creationTimestamp
+Print only pod names in the current namespace, space separated ||| k get po -o jsonpath='{.items[*].metadata.name}'
+Print each node name and its kubelet version, one per line ||| k get no -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.nodeInfo.kubeletVersion}{"\n"}{end}'
+Show the pod using the most memory across all namespaces ||| k top po -A --sort-by=memory | head -2
+Show logs of previous instance of container app in pod web-1 ||| k logs web-1 -c app --previous
+Show all Warning events in the namespace sorted by time ||| k get events --field-selector type=Warning --sort-by=.lastTimestamp
+Attach a busybox debug container to pod web-1 targeting container app ||| k debug -it web-1 --image=busybox:1.36 --target=app
+Run a temp pod that fetches http://web.dev and is removed afterwards ||| k run t --image=busybox:1.36 --rm -it --restart=Never -- wget -qO- -T2 http://web.dev
+Force-delete pod stuck ||| k delete po stuck --force --grace-period=0
+Find the API group and short name of NetworkPolicy ||| k api-resources | grep -i networkpolicies
+Show the field docs for a container's securityContext ||| k explain pod.spec.containers.securityContext
+Validate x.yaml against the API server without creating it ||| k apply --dry-run=server -f x.yaml
+Render a kustomize overlay in ./overlays/prod ||| kubectl kustomize overlays/prod
+Install helm chart podinfo/podinfo as release pi in ns apps (create ns) with replicaCount=2 ||| helm install pi podinfo/podinfo -n apps --create-namespace --set replicaCount=2
+List helm releases in all namespaces ||| helm list -A
+Roll back helm release pi in apps to revision 1 ||| helm rollback pi 1 -n apps
+Print the join command for a new worker (on the control plane) ||| kubeadm token create --print-join-command
+Check kubeadm certificate expiry ||| kubeadm certs check-expiration
+Follow the kubelet's logs on a node ||| journalctl -u kubelet -f
+List all containers (incl. exited) on a node via the CRI ||| crictl ps -a

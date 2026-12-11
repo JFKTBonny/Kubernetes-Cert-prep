@@ -1,0 +1,14 @@
+# kind cluster for CKA/CKAD practice: 1 control plane + 2 workers.
+# To pin the Kubernetes version, add `image: kindest/node:<tag>` to each node,
+# using the tag listed in the kind release notes for your kind version.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: cert-prep
+nodes:
+- role: control-plane
+  extraPortMappings:
+  - containerPort: 30080      # NodePort used in module 06 labs → http://localhost:30080
+    hostPort: 30080
+    protocol: TCP
+- role: worker
+- role: worker
