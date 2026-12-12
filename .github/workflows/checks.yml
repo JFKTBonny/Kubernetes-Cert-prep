@@ -1,0 +1,34 @@
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck -x scripts/*.sh mock-exams/*.sh
+      - name: YAML blocks parse, relative links resolve
+        run: |
+          pip install pyyaml
+          python3 tests/check_docs.py
+
+  dry-run:
+    needs: static
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: cert-prep
+          config: scripts/kind-cluster.yaml
+      - name: Gateway API CRDs (so Gateway/HTTPRoute manifests are validated too)
+        run: kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/latest/download/standard-install.yaml
+      - name: Server-side dry run of every manifest in the docs
+        run: |
+          pip install pyyaml
+          python3 tests/dry_run.py

@@ -17,10 +17,19 @@ k run echo --image=busybox:1.36 --command -- sh -c 'echo hello from $HOSTNAME; s
 k logs echo
 
 k run echo2 --image=nginx:1.27 -- -v
-k logs echo2     # nginx prints its version and exits → CrashLoopBackOff (restartPolicy Always)
+k logs echo2     # /docker-entrypoint.sh: 47: exec: -v: not found  → Error / CrashLoopBackOff
 ```
 
-`-- -v` sets **args**; the image's ENTRYPOINT (`/docker-entrypoint.sh`) still runs, receiving `-v`.
+`-- -v` sets **args** only, so the image's ENTRYPOINT (`/docker-entrypoint.sh`) still runs and
+receives `-v`. That script ends with `exec "$@"`: the args replace the image's `CMD`
+(`nginx -g 'daemon off;'`) entirely, so it tries to execute a program called `-v`.
+Args don't append to `CMD`, they replace it. To get the version, pass the whole command
+as args:
+
+```bash
+k run echo3 --image=nginx:1.27 -- nginx -v
+k logs echo3     # nginx version: nginx/1.27.x  → then Completed / CrashLoopBackOff (restartPolicy Always)
+```
 </details>
 
 ## Lab 2.2 — Init container + shared volume ⏱ 6 min · ★★

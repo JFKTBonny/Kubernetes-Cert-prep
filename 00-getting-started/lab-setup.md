@@ -113,7 +113,22 @@ kubeadm token create --print-join-command
 sudo kubeadm join <cp-ip>:6443 --token ... --discovery-token-ca-cert-hash sha256:...
 ```
 
-### 5. Snapshot your VMs
+### 5. Install the etcd client tools (control plane)
+
+The exam gives you `etcdctl` and `etcdutl`; a kubeadm cluster doesn't (etcd runs only
+inside its static pod). Install the client binaries matching your etcd version, so the
+backup/restore labs in module 09 work exactly like the exam:
+
+```bash
+ETCD_VER=$(kubectl -n kube-system get po -l component=etcd \
+  -o jsonpath='{.items[0].spec.containers[0].image}' | sed 's/.*://; s/-.*//')   # e.g. 3.6.5
+curl -fsSL "https://github.com/etcd-io/etcd/releases/download/v${ETCD_VER}/etcd-v${ETCD_VER}-linux-amd64.tar.gz" \
+  | sudo tar xz -C /usr/local/bin --strip-components=1 \
+      "etcd-v${ETCD_VER}-linux-amd64/etcdctl" "etcd-v${ETCD_VER}-linux-amd64/etcdutl"
+etcdctl version && etcdutl version
+```
+
+### 6. Snapshot your VMs
 
 Take a VM snapshot of the fresh cluster. You'll break it often (module 11) — restoring
 a snapshot is faster than reinstalling.

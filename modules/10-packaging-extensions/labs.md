@@ -261,9 +261,12 @@ ls /etc/cni/net.d/ && cat /etc/cni/net.d/*
 crictl ps | grep kube-proxy
 crictl logs <id> | tail
 # from a kubectl machine:
-k get csidriver
+k get csidriver        # empty on kind: its local-path provisioner isn't a CSI driver
 k get no -o jsonpath='{.items[*].status.nodeInfo.containerRuntimeVersion}'
 ```
+
+An empty `csidriver` list is a valid answer — it means no CSI driver is registered. Storage
+can still be provisioned dynamically by a non-CSI provisioner (compare `k get sc`).
 </details>
 
 ---

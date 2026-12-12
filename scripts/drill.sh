@@ -22,7 +22,8 @@ for (( r = 1; r <= ROUNDS; r++ )); do
   line="${LINES[RANDOM % COUNT]}"
   task="${line%%|||*}"
   answer="${line#*|||}"
-  printf '\n[%d/%d] \033[1m%s\033[0m\n' "$r" "$ROUNDS" "$(echo "$task" | sed 's/[[:space:]]*$//')"
+  task="${task%"${task##*[![:space:]]}"}"   # trim trailing whitespace
+  printf '\n[%d/%d] \033[1m%s\033[0m\n' "$r" "$ROUNDS" "$task"
   start=$(date +%s)
   read -r -p "Press Enter when done... " _
   elapsed=$(( $(date +%s) - start ))

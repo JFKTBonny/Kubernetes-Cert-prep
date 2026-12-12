@@ -86,9 +86,13 @@ spec:
 ```
 
 ```bash
-k exec db-client -- sh -c 'echo $DB_USER; ls -l /run/db/; cat /run/db/password'
+k exec db-client -- sh -c 'echo $DB_USER; ls -lL /run/db/; cat /run/db/password'
 k get secret db -o jsonpath='{.data.password}' | base64 -d; echo
 ```
+
+`-L` follows symlinks: Secret and ConfigMap volume files are symlinks into a `..data/`
+directory (that's how the kubelet swaps in updates atomically), so plain `ls -l` shows
+`lrwxrwxrwx` instead of the `0400` mode you set.
 </details>
 
 ## Lab 4.3 — Update propagation ⏱ 8 min · ★★

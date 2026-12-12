@@ -53,7 +53,9 @@ CMD ["python", "server.py"]
 printf 'Dockerfile\n*.md\n' > .dockerignore
 docker build --build-arg APP_VERSION=2.0 -t hello:v2 .
 docker images hello                      # v2 is far smaller than v1 (slim vs full)
-docker run --rm -p 8080:8080 hello:v2 &  sleep 2; curl localhost:8080   # version=2.0 uid=10001
+docker run --rm -d --name h2 -p 8080:8080 hello:v2 && sleep 2
+curl localhost:8080          # version=2.0 uid=10001
+docker rm -f h2
 ```
 
 The app has no dependencies, so there's no requirements layer; with dependencies you'd copy and install them before `COPY server.py`.

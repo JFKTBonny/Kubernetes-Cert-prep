@@ -38,7 +38,8 @@ k8s-cert-prep/
 │   └── 12-container-images/   Dockerfiles, builds, tags, multi-stage (CKAD)
 ├── cheatsheets/               kubectl, YAML skeletons, exam-day playbook
 ├── mock-exams/                Timed CKA and CKAD mock exams with solutions
-└── scripts/                   Lab cluster, exam-like shell config, speed drills
+├── scripts/                   Lab cluster, exam-like shell config, speed drills
+└── tests/                     Checks that every example in the repo still works
 ```
 
 Every module follows the **same template**, so you always know where to look:
@@ -114,6 +115,23 @@ CKAD adds:    12, and go deeper in 02 (deployment strategies) and 08 (probes, de
 Kubernetes ships three minor releases a year and the exam follows within weeks.
 When something here disagrees with kubernetes.io, **kubernetes.io wins** — open an
 issue or fix it. Each module lists the docs pages it is based on.
+
+### Checking the repo itself
+
+Every YAML example in this repo is checked by machine, so a stale field or a removed
+API version gets caught before it misleads you:
+
+```bash
+pip install pyyaml
+python3 tests/check_docs.py      # every ```yaml block parses; every relative link resolves
+./scripts/lab-up.sh              # then, against a live cluster:
+python3 tests/dry_run.py         # every complete manifest passes `kubectl apply --dry-run=server`
+shellcheck -x scripts/*.sh mock-exams/*.sh
+```
+
+`.github/workflows/checks.yml` runs the same checks in CI on a kind cluster. Run
+`dry_run.py` again after bumping the Kubernetes version: the API server validates the
+manifests for you.
 
 ## Licence
 

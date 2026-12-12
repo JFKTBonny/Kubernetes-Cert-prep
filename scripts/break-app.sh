@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Blind troubleshooting practice. Creates a broken app in namespace "trouble".
 #   ./scripts/break-app.sh           # new random scenario
+#   ./scripts/break-app.sh 6         # a specific scenario (1-9), to drill a weak spot
 #   ./scripts/break-app.sh --check   # verify your fix
 #   ./scripts/break-app.sh --reveal  # show what was broken (after you've tried!)
 #
@@ -27,11 +28,18 @@ describe() {
   esac
 }
 
+# Start at 0 replicas, break the template, then scale up: that way no healthy pod from an
+# earlier revision exists to keep the app "working" while the broken rollout stalls.
 base_app() {
   kubectl create ns "$NS" >/dev/null
-  kubectl -n "$NS" create deploy app --image=nginx:1.27 --replicas=2 --port=80 >/dev/null
+  kubectl -n "$NS" create deploy app --image=nginx:1.27 --replicas=0 --port=80 >/dev/null
   kubectl -n "$NS" expose deploy app --port=80 >/dev/null
 }
+
+# The client sets small requests so it is admitted even under scenario 5's quota.
+CLIENT_OVERRIDES='{"spec":{"containers":[{"name":"client","image":"busybox:1.36",
+  "command":["wget","-qO-","-T3","http://app"],
+  "resources":{"requests":{"cpu":"10m","memory":"16Mi"},"limits":{"cpu":"50m","memory":"32Mi"}}}]}}'
 
 check() {
   local ok=1
@@ -46,7 +54,7 @@ check() {
   if [[ -n "${eps// /}" ]]; then echo "  ✓ service app has ready endpoints"; else echo "  ✗ service app has no ready endpoints"; ok=0; fi
 
   if kubectl -n "$NS" run "client-$RANDOM" -l role=client --image=busybox:1.36 --rm -i --restart=Never \
-       --command -- wget -qO- -T3 http://app >/dev/null 2>&1; then
+       --overrides="$CLIENT_OVERRIDES" >/dev/null 2>&1; then
     echo "  ✓ client pod can reach http://app"
   else
     echo "  ✗ client pod cannot reach http://app"; ok=0
@@ -69,7 +77,12 @@ case "${1:-}" in
 esac
 
 kubectl delete ns "$NS" --ignore-not-found --wait=true >/dev/null
-scenario=$(( RANDOM % N_SCENARIOS + 1 ))
+if [[ "${1:-}" =~ ^[0-9]+$ ]]; then
+  if (( $1 < 1 || $1 > N_SCENARIOS )); then echo "Scenario must be 1-${N_SCENARIOS}" >&2; exit 2; fi
+  scenario=$1
+else
+  scenario=$(( RANDOM % N_SCENARIOS + 1 ))
+fi
 echo "$scenario" > "$STATE"
 base_app
 
@@ -96,6 +109,8 @@ EOF
   8) kubectl -n "$NS" set resources deploy app --requests=cpu=200 >/dev/null ;;
   9) kubectl -n "$NS" patch deploy app -p '{"spec":{"template":{"spec":{"nodeSelector":{"hardware":"quantum"}}}}}' >/dev/null ;;
 esac
+
+kubectl -n "$NS" scale deploy app --replicas=2 >/dev/null
 
 echo "Something is wrong in namespace '$NS'. The app should serve http://app to pods labelled role=client."
 echo "Fix it, then run: $0 --check"

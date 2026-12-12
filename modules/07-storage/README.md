@@ -19,7 +19,7 @@
 - A **PersistentVolume (PV)** is a socket in the wall — a real piece of storage, provisioned by an admin or automatically. Cluster-scoped.
 - A **PersistentVolumeClaim (PVC)** is an appliance's plug: "I need 5Gi, read-write by one node". Namespaced.
 - **Binding** plugs one claim into one matching PV — a 1:1, exclusive relationship.
-- A **StorageClass** is an electrician on call: when no socket fits, it installs a new one (**dynamic provisioning**) via a CSI driver.
+- A **StorageClass** is an electrician on call: when no socket fits, it installs a new one (**dynamic provisioning**) via a provisioner — usually a CSI driver.
 - The **pod** only ever references the **PVC**, never the PV.
 
 ```
@@ -146,7 +146,7 @@ metadata:
   name: fast
   annotations:
     storageclass.kubernetes.io/is-default-class: "true"   # make it the default
-provisioner: rancher.io/local-path        # the CSI driver / provisioner name — `k get csidriver`
+provisioner: rancher.io/local-path        # CSI driver name (`k get csidriver`) or an external provisioner
 reclaimPolicy: Delete                     # or Retain
 volumeBindingMode: WaitForFirstConsumer   # or Immediate
 allowVolumeExpansion: true
@@ -163,7 +163,9 @@ k get sc                                   # (default) marker
 k patch sc standard -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}'
 ```
 
-kind ships the `local-path` provisioner as class `standard` (default).
+kind ships the `local-path` provisioner as class `standard` (default). It's an external
+provisioner, **not** a CSI driver — so `k get csidriver` is empty on kind. On cloud
+clusters the provisioner is usually a CSI driver such as `ebs.csi.aws.com`.
 
 ## 5. StatefulSet storage and expansion
 

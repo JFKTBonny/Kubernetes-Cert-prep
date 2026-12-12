@@ -187,10 +187,10 @@ spec:
 
 ```bash
 k create ingress shop --class=nginx \
-  --rule="shop.example.com/api*=api:8080" \
-  --rule="shop.example.com/*=web:80" \
-  --rule="shop.example.com/=web:80,tls=shop-tls"
+  --rule="shop.example.com/api*=api:8080,tls=shop-tls" \
+  --rule="shop.example.com/*=web:80"
 # path ending in * → Prefix; without * → Exact
+# ",tls=<secret>" on any rule adds that host to spec.tls with the given Secret
 k get ingressclass
 k describe ing shop          # backends resolve? events from the controller?
 curl -H 'Host: shop.example.com' http://<controller-ip-or-node:nodeport>/api

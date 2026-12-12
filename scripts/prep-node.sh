@@ -49,7 +49,7 @@ systemctl restart containerd
 systemctl enable containerd
 
 echo ">> 5. Kubernetes package repository for ${K8S_MINOR}"
-mkdir -p -m 755 /etc/apt/keyrings
+install -d -m 755 /etc/apt/keyrings
 curl -fsSL "https://pkgs.k8s.io/core:/stable:/${K8S_MINOR}/deb/Release.key" \
   | gpg --dearmor --yes -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
 echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/${K8S_MINOR}/deb/ /" \

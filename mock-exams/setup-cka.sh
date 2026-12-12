@@ -88,6 +88,7 @@ EOF
 
 echo ">> Task 16: crashing pod"
 kubectl -n monitor delete po crashy --ignore-not-found >/dev/null
+# shellcheck disable=SC2016  # $(date) must expand inside the container, not here
 kubectl -n monitor run crashy --image=busybox:1.36 -- \
   sh -c 'echo "boot $(date +%T)"; echo "ERROR: cache warmup failed"; sleep 5; exit 2' >/dev/null
 

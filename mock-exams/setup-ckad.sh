@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Prepares a lab cluster for the CKAD mock exam.
-# Safe to re-run: it deletes and recreates the mock namespaces and ~/mock.
+# Safe to re-run: it deletes and recreates the mock namespaces and ~/mock
+# (and refuses to touch a ~/mock it didn't create).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -13,13 +14,18 @@ done
 for ns in alpha beta gamma delta epsilon; do
   kubectl create ns "$ns" >/dev/null
 done
-rm -rf "$MOCK" && mkdir -p "$MOCK"/{q1,q4,q8,q10,q14,q15/base,q16,q17}
+# Only ever wipe a ~/mock this script created (marked by .setup-ckad) — never your own files.
+if [[ -e "$MOCK" && ! -f "$MOCK/.setup-ckad" ]]; then
+  echo "$MOCK exists but wasn't created by this script. Move it away and re-run." >&2
+  exit 1
+fi
+rm -rf "$MOCK" && mkdir -p "$MOCK"/{q1,q4,q8,q10,q14,q15/base,q16,q17} && touch "$MOCK/.setup-ckad"
 
 echo ">> Task 4: deployment 'api' with a broken latest revision"
 kubectl -n beta create deploy api --image=nginx:1.26 --replicas=3 >/dev/null
-kubectl -n beta rollout status deploy api --timeout=120s >/dev/null
+kubectl -n beta rollout status deploy api --timeout=300s >/dev/null
 kubectl -n beta set image deploy/api nginx=nginx:1.27 >/dev/null
-kubectl -n beta rollout status deploy api --timeout=120s >/dev/null
+kubectl -n beta rollout status deploy api --timeout=300s >/dev/null
 kubectl -n beta set image deploy/api nginx=nginx:1.27-broken >/dev/null
 
 echo ">> Task 6: ConfigMap 'app-config'"

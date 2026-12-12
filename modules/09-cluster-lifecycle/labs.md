@@ -80,6 +80,21 @@ kubectl get deploy        # before-backup only
 ```
 
 If `etcdutl` isn't installed, `etcdctl snapshot restore` (same flags, deprecated) works on etcd 3.5.
+No etcd client on your VM? See lab-setup § "Install the etcd client tools".
+
+**No VMs yet? Practise the backup half on kind.** The etcd image ships `etcdctl`, and
+`/var/lib/etcd` is a hostPath, so the snapshot lands on the node:
+
+```bash
+k -n kube-system exec etcd-cert-prep-control-plane -- etcdctl \
+  --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+  --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key \
+  snapshot save /var/lib/etcd/snap.db
+k -n kube-system exec etcd-cert-prep-control-plane -- etcdctl snapshot status /var/lib/etcd/snap.db -w table
+docker exec cert-prep-control-plane rm /var/lib/etcd/snap.db      # clean up
+```
+
+The restore half needs a real node: do it on the kubeadm lab.
 </details>
 
 ## Lab 9.4 — Certificates ⏱ 8 min · ★★

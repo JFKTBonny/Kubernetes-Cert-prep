@@ -200,7 +200,8 @@ spec:
 
 ```bash
 for i in 0 1 2; do k exec kv-$i -- sh -c 'hostname > /data/id'; done
-k delete po kv-1 && k wait --for=condition=Ready po/kv-1
+k delete po kv-1
+k wait --for=condition=Ready po/kv-1 --timeout=60s   # if "not found", the controller hasn't recreated it yet — rerun
 k exec kv-1 -- cat /data/id           # kv-1 — same PVC re-attached
 k scale sts kv --replicas=1; k get pvc  # data-kv-1, data-kv-2 still exist
 k scale sts kv --replicas=3             # pods reattach to their old PVCs

@@ -8,7 +8,8 @@ Each lab has three folds:
 
 For **random, blind** application scenarios, run `./scripts/break-app.sh` — it breaks
 something in namespace `trouble` without telling you what. Fix it, then run
-`./scripts/break-app.sh --check`.
+`./scripts/break-app.sh --check`. To drill one failure type, pass its number
+(`./scripts/break-app.sh 6`); `--reveal` lists what scenario you just had.
 
 Labs 11.6–11.10 need the **kubeadm VM lab** (snapshot first!) or a kind node
 (`docker exec -it <cluster>-control-plane bash` — kind nodes run systemd and a real kubelet).
